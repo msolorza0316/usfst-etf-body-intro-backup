@@ -1,0 +1,159 @@
+{#-# VARIABLES #-#}
+{% set stockCode = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="code"]') %}
+{% set stockName = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="name"]') %}
+{% set latestClosePrice = do_shortcode_twig('[eod_historical stock="' ~ stock_code ~ '" prior="2 day" key="close" ]') %}
+{% set previousClosePrice = do_shortcode_twig('[eod_historical stock="' ~ stock_code ~ '" prior="1 week" key="close" ]') %}
+{% set realTimeOpen = do_shortcode_twig('[eod_historical stock="' ~ stock_code ~ '" key="open" prior="1 day"]') %}
+{% set realTimeClose = do_shortcode_twig('[eod_historical stock="' ~ stock_code ~ '" key="close" prior="1 day"]') %}
+{% set lastMarketClose = do_shortcode_twig('[eod_historical stock="' ~ stock_code ~ '" key="close" prior="1 day"]') %}
+{% set previousMarketClose = do_shortcode_twig('[eod_historical stock="' ~ stock_code ~ '" key="close" prior="2 days"]') %}
+{% set realTimePreviousClose = do_shortcode_twig('[eod_historical stock="' ~ stock_code ~ '" key="close" prior="2 day"]') %}
+{% set realTimeLow = do_shortcode_twig('[eod_historical stock="' ~ stock_code ~ '" key="low" prior="1 day"]') %}
+{% set realTimeHigh = do_shortcode_twig('[eod_historical stock="' ~ stock_code ~ '" key="high" prior="1 day"]') %}
+{% set fullTimeEmployees = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="fullTimeEmployees"]') %}
+{% set currencyName = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="CurrencyName"]') %}
+{% set currencySymbol = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="CurrencySymbol"]') %}
+{% set gicIndustry = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="GICIndustry"]') %}
+{% set stockIndustry = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="Industry"]') %}
+{% set countryName = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="countryName"]') %}
+{% set exchange = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="exchange"]') %}
+{% if exchange == 'AU' %}
+{% set exchange = 'Australian Securities Exchange (ASX)' %}
+{% endif %}
+{% set revenueTTM = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="Highlights.RevenueTTM"]') %}
+{% set marketCapitalisation = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="Highlights.MarketCapitalization"]') %}
+{% set currencyCode = do_shortcode_twig('[eod_fundamentals stock="' ~ stock_code ~ '" key="CurrencyCode"]') %}
+
+{#-# LOGIC #-#}
+
+{% if (impexp_cleanname is defined) and (impexp_cleanname != '') %}
+{% set stockFriendlyName = impexp_cleanname %}
+{% else %}
+{% set stockFriendlyName = stockName|clean_company_name %}
+{% endif %}
+
+{% if latestClosePrice > previousClosePrice %} 
+{% set closeDifference = (((latestClosePrice - previousClosePrice) / previousClosePrice) * 100)|round(2) %}
+{% set closeMovement = 'an increase of ' ~ closeDifference ~ '% over the previous week' %}
+{% elseif previousClosePrice > latestClosePrice %} 
+{% set closeDifference = (((previousClosePrice - latestClosePrice) / previousClosePrice) * 100)|round(2) %}
+{% set closeMovement = 'a decrease of ' ~ closeDifference ~ '% over the previous week' %}
+{% else %}
+{% set closeMovement = 'the same closing value as a week prior' %}
+{% endif %} 
+
+{% if countryName == 'USA' %}
+{% set countryFriendlyName = 'the US' %}
+{% elseif countryName == 'UK' %}
+{% set countryFriendlyName = 'the UK' %}
+{% else %}
+{% set countryFriendlyName = countryName %}
+{% endif %}
+
+{% if currencyName == 'US Dollar' %}
+{% set countryPluralName = 'US Dollars' %}
+{% elseif currencyName == 'Australian Dollar' %}
+{% set countryPluralName = 'Australian Dollars' %}
+{% elseif currencyName == 'Canadian Dollar' %}
+{% set countryPluralName = 'Canadian Dollars' %}
+{% elseif currencyName == 'Euro' %}
+{% set countryPluralName = 'Euros' %}
+{% elseif currencyName == 'Pence sterling' %}
+{% set countryPluralName = 'pence sterling' %}
+{% else %}
+{% set countryPluralName = currencyName %}
+{% endif %}
+
+{% if currencySymbol == 'p' %}
+  {% set currencySymbolAdjusted = '£' %}
+  {% set currencyCode = '' %}
+  {% set preCurrency = '' %}
+  {% set postCurrency = currencySymbol %}
+{% elseif (currencyCode == 'AUD') %}
+  {% set currencySymbolAdjusted = '$' %}
+  {% set currencySymbol = '' %}
+  {% set preCurrency = '' %}
+  {% set postCurrency = '' %}
+{% elseif (currencyCode == 'USD') %}
+  {% set currencySymbolAdjusted = 'US$' %}
+  {% set currencySymbol = '' %}
+  {% set preCurrency = '' %}
+  {% set postCurrency = '' %}
+{% else %}
+  {% set currencySymbolAdjusted = currencyCode ~ currencySymbol %}
+  {% set preCurrency = currencySymbol %}
+  {% set postCurrency = '' %}
+{% endif %}
+
+{% if revenueTTM > 999999999999 %}
+{% if (revenueTTM/1000000000000)|number_format(1)|last == 0 %}
+{% set moneyRevenueTTM = currencySymbolAdjusted ~ (revenueTTM/1000000000000)|number_format(0) ~ ' trillion' %}
+{% else %}
+{% set moneyRevenueTTM = currencySymbolAdjusted ~ (revenueTTM/1000000000000)|number_format(1) ~ ' trillion' %}
+{% endif %}
+{% elseif revenueTTM > 999999999 %}
+{% if (revenueTTM/1000000000)|number_format(1)|last == 0 %}
+{% set moneyRevenueTTM = currencySymbolAdjusted ~ (revenueTTM/1000000000)|number_format(0) ~ ' billion' %}
+{% else %}
+{% set moneyRevenueTTM = currencySymbolAdjusted ~ (revenueTTM/1000000000)|number_format(1) ~ ' billion' %}
+{% endif %}
+{% elseif revenueTTM > 999999 %}
+{% if (revenueTTM/1000000)|number_format(1)|last == 0 %}
+{% set moneyRevenueTTM = currencySymbolAdjusted ~ (revenueTTM/1000000)|number_format(0) ~ ' million' %}
+{% else %}
+{% set moneyRevenueTTM = currencySymbolAdjusted ~ (revenueTTM/1000000)|number_format(1) ~ ' million' %}
+{% endif %}
+{% else %}
+{% set moneyRevenueTTM = currencySymbolAdjusted ~ revenueTTM|number_format(0,'.',',') %}
+{% endif %}
+
+{% if marketCapitalisation > 999999999999 %}
+{% if (marketCapitalisation/1000000000000)|number_format(1)|last == 0 %}
+{% set moneyMarketCapitalisation = currencySymbolAdjusted ~ (marketCapitalisation/1000000000000)|number_format(0) ~ ' trillion' %}
+{% else %}
+{% set moneyMarketCapitalisation = currencySymbolAdjusted ~ (marketCapitalisation/1000000000000)|number_format(1) ~ ' trillion' %}
+{% endif %}
+{% elseif marketCapitalisation > 999999999 %}
+{% if (marketCapitalisation/1000000000)|number_format(1)|last == 0 %}
+{% set moneyMarketCapitalisation = currencySymbolAdjusted ~ (marketCapitalisation/1000000000)|number_format(0) ~ ' billion' %}
+{% else %}
+{% set moneyMarketCapitalisation = currencySymbolAdjusted ~ (marketCapitalisation/1000000000)|number_format(1) ~ ' billion' %}
+{% endif %}
+{% elseif marketCapitalisation > 999999 %}
+{% if (marketCapitalisation/1000000)|number_format(1)|last == 0 %}
+{% set moneyMarketCapitalisation = currencySymbolAdjusted ~ (marketCapitalisation/1000000)|number_format(0) ~ ' million' %}
+{% else %}
+{% set moneyMarketCapitalisation = currencySymbolAdjusted ~ (marketCapitalisation/1000000)|number_format(1) ~ ' million' %}
+{% endif %}
+{% else %}
+{% set moneyMarketCapitalisation = currencySymbolAdjusted ~ marketCapitalisation|number_format(0,'.',',') %}
+{% endif %}
+
+{% if (stockIndustry|lower|first == 'a') or (stockIndustry|lower|first == 'e') or (stockIndustry|lower|first == 'i') or (stockIndustry|lower|first == 'o') or (stockIndustry|lower|first == 'u') %}
+{% set aOrAn = 'an' %}
+{% else %}
+{% set aOrAn = 'a' %}
+{% endif %}
+
+{% if (impexp_customIndustry is defined) and (impexp_customIndustry != '') %}
+  {% set stockIndustry = impexp_customIndustry %}
+{% endif %}
+
+{% if (impexp_customCountry is defined) and (impexp_customCountry != '') %}
+  {% set countryFriendlyName = impexp_customCountry %}
+{% endif %}
+
+{#-# TEMPLATE #-#}
+
+
+{% if (impexp_customBodyIntro is defined) and (impexp_customBodyIntro != '') %} 
+{{ impexp_customBodyIntro }}
+{% else %} 
+<h3>What is {{ stockFriendlyName }}?</h3>
+<p>The {{ stockFriendlyName }} is an exchange traded fund listed on the {{ exchange }}. {% if latestClosePrice != 'N/A' %}Its last market close was {{ currencySymbolAdjusted }}{{ latestClosePrice | currency }} – {{ closeMovement }}.{% endif %} All prices are listed in {{ countryPluralName }}.</p>
+
+{% endif %} 
+
+{% if (impexp_customBodyIntroASXEpilogue is defined) and (impexp_customBodyIntroASXEpilogue != '') %} 
+{{ impexp_customBodyIntroASXEpilogue }}
+{% endif %}
